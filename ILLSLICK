@@ -1,0 +1,336 @@
+```html
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบส่งประกาศเข้า Discord (Webhook Sender)</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ภาษาไทย Noto Sans Thai และ Prompt จาก Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- โหลดไอคอน Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Thai"', '"Prompt"', 'sans-serif'],
+                    },
+                    colors: {
+                        discord: {
+                            bg: '#313338',
+                            sidebar: '#2b2d31',
+                            darker: '#1e1f22',
+                            input: '#383a40',
+                            blurple: '#5865F2',
+                            blurpleHover: '#4752C4',
+                            green: '#23a559',
+                            red: '#da373c',
+                            yellow: '#f0b232',
+                            text: '#dbdee1',
+                            muted: '#949ba4',
+                            header: '#f2f3f5'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-discord-darker text-discord-text font-sans min-h-screen flex flex-col">
+
+    <!-- ส่วนหัว (Header) -->
+    <header class="bg-discord-sidebar border-b border-[#1e1f22] sticky top-0 z-20 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between flex-wrap gap-3">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-discord-blurple flex items-center justify-center shadow-lg">
+                    <i class="fa-brands fa-discord text-white text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-discord-header leading-tight">
+                        ระบบส่งประกาศเข้า Discord (Webhook Sender)
+                    </h1>
+                    <p class="text-xs text-discord-muted">จัดการและส่งข้อความประกาศหรือกฎเซิร์ฟเวอร์พร้อมดูตัวอย่างแบบเรียลไทม์</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 text-xs bg-discord-darker px-3 py-1.5 rounded-full border border-white/5">
+                <span class="w-2 h-2 rounded-full bg-discord-green animate-pulse"></span>
+                <span class="text-discord-muted">พร้อมใช้งาน</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- เนื้อหาหลัก -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- แถบแจ้งเตือนความปลอดภัย (Security Notice) -->
+        <div class="mb-6 bg-discord-yellow/10 border border-discord-yellow/30 rounded-xl p-4 flex items-start space-x-3">
+            <i class="fa-solid fa-shield-halved text-discord-yellow text-xl mt-0.5 flex-shrink-0"></i>
+            <div class="text-sm leading-relaxed">
+                <h2 class="font-semibold text-discord-yellow mb-0.5">คำแนะนำด้านความปลอดภัย</h2>
+                <p class="text-discord-text/90">
+                    กรุณาใช้ <strong class="text-white">Discord Webhook URL ตัวใหม่</strong> ที่สร้างขึ้นเฉพาะสำหรับใช้งาน และ<strong class="text-white">ห้ามเปิดเผยลิงก์ Webhook ในที่สาธารณะ</strong> (เช่น กลุ่มแชท หรือซอร์สโค้ดหน้าเว็บที่คนอื่นเปิดดูได้) เพราะผู้ที่มีลิงก์นี้สามารถส่งข้อความเข้าห้องของคุณได้ทันที
+                </p>
+            </div>
+        </div>
+
+        <!-- กริดแบ่งฝั่ง: ฟอร์มตั้งค่า (ซ้าย) และ Live Preview (ขวา) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- ฝั่งซ้าย: ฟอร์มกรอกข้อมูล -->
+            <section class="lg:col-span-7 bg-discord-sidebar rounded-2xl p-5 sm:p-6 shadow-xl border border-white/5 space-y-5">
+                
+                <!-- 1. Discord Webhook URL -->
+                <div>
+                    <label for="webhookUrl" class="block text-sm font-semibold text-discord-header mb-1.5">
+                        Discord Webhook URL <span class="text-discord-red">*</span>
+                    </label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-discord-muted">
+                            <i class="fa-solid fa-link text-sm"></i>
+                        </span>
+                        <input 
+                            type="password" 
+                            id="webhookUrl" 
+                            placeholder="https://discord.com/api/webhooks/..."
+                            class="w-full bg-discord-darker text-discord-header placeholder-discord-muted/60 border border-white/10 rounded-xl pl-10 pr-12 py-3 text-sm focus:outline-none focus:border-discord-blurple focus:ring-2 focus:ring-discord-blurple/30 transition"
+                        >
+                        <button 
+                            type="button" 
+                            id="toggleUrlVisibility"
+                            title="แสดง/ซ่อน URL"
+                            class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-discord-muted hover:text-white transition"
+                        >
+                            <i class="fa-solid fa-eye text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. ชื่อบอท (Bot Username) -->
+                <div>
+                    <label for="botUsername" class="block text-sm font-semibold text-discord-header mb-1.5">
+                        ชื่อผู้ส่ง / ชื่อบอท <span class="text-xs font-normal text-discord-muted">(ไม่บังคับ)</span>
+                    </label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-discord-muted">
+                            <i class="fa-solid fa-robot text-sm"></i>
+                        </span>
+                        <input 
+                            type="text" 
+                            id="botUsername" 
+                            placeholder="Server Admin"
+                            class="w-full bg-discord-darker text-discord-header placeholder-discord-muted/60 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm focus:outline-none focus:border-discord-blurple focus:ring-2 focus:ring-discord-blurple/30 transition"
+                        >
+                    </div>
+                </div>
+
+                <!-- 3. สลับโหมด Plain Text / Embed -->
+                <div>
+                    <label class="block text-sm font-semibold text-discord-header mb-2">รูปแบบข้อความ</label>
+                    <div class="grid grid-cols-2 gap-2 bg-discord-darker p-1.5 rounded-xl border border-white/5">
+                        <button 
+                            type="button" 
+                            id="modePlainBtn"
+                            class="py-2.5 px-4 rounded-lg text-sm font-medium transition flex items-center justify-center space-x-2 text-discord-muted hover:text-white"
+                        >
+                            <i class="fa-solid fa-align-left"></i>
+                            <span>ข้อความธรรมดา (Plain Text)</span>
+                        </button>
+                        <button 
+                            type="button" 
+                            id="modeEmbedBtn"
+                            class="py-2.5 px-4 rounded-lg text-sm font-medium transition flex items-center justify-center space-x-2 bg-discord-blurple text-white shadow"
+                        >
+                            <i class="fa-solid fa-layer-group"></i>
+                            <span>การ์ดสวยๆ (Embed)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4. ส่วนตั้งค่าเฉพาะโหมด Embed -->
+                <div id="embedOptions" class="space-y-4 p-4 bg-discord-bg/50 rounded-xl border border-white/5">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                        <div class="sm:col-span-3">
+                            <label for="embedTitle" class="block text-sm font-semibold text-discord-header mb-1.5">
+                                หัวข้อการ์ด (Embed Title)
+                            </label>
+                            <input 
+                                type="text" 
+                                id="embedTitle" 
+                                value="📜 กฎของเซิร์ฟเวอร์ / Server Rules"
+                                placeholder="ใส่หัวข้อประกาศ..."
+                                class="w-full bg-discord-darker text-discord-header placeholder-discord-muted/60 border border-white/10 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-discord-blurple focus:ring-2 focus:ring-discord-blurple/30 transition"
+                            >
+                        </div>
+                        <div>
+                            <label for="embedColor" class="block text-sm font-semibold text-discord-header mb-1.5">
+                                สีแถบด้านข้าง
+                            </label>
+                            <div class="flex items-center space-x-2 bg-discord-darker border border-white/10 rounded-xl px-2 py-1.5 h-[42px]">
+                                <input 
+                                    type="color" 
+                                    id="embedColor" 
+                                    value="#5865F2"
+                                    class="w-8 h-7 rounded cursor-pointer bg-transparent border-0"
+                                >
+                                <span id="colorHexText" class="text-xs font-mono text-discord-text uppercase">#5865F2</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. กล่องข้อความหลัก (ใช้ทั้งเป็น Content ในโหมด Plain Text และ Description ในโหมด Embed) -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="messageContent" id="messageLabel" class="block text-sm font-semibold text-discord-header">
+                            รายละเอียดเนื้อหา (Embed Description)
+                        </label>
+                        <button 
+                            type="button" 
+                            id="resetRulesBtn"
+                            class="text-xs text-discord-blurple hover:text-indigo-400 transition flex items-center space-x-1"
+                        >
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>รีเซ็ตเป็นกฎ 5 ข้อ</span>
+                        </button>
+                    </div>
+                    <textarea 
+                        id="messageContent" 
+                        rows="11"
+                        placeholder="พิมพ์ข้อความหรือกฎของเซิร์ฟเวอร์ที่นี่..."
+                        class="w-full bg-discord-darker text-discord-header placeholder-discord-muted/60 border border-white/10 rounded-xl px-4 py-3 text-sm leading-relaxed focus:outline-none focus:border-discord-blurple focus:ring-2 focus:ring-discord-blurple/30 transition resize-y"
+                    >1 • 🤝 ให้เกียรติและพูดคุยกันอย่างสุภาพ ไม่ดูถูก เหยียดหยาม หรือใช้คำพูดที่ไม่เหมาะสมกับสมาชิกคนอื่น
+Treat everyone with respect. Harassment, hate speech, or offensive language will not be tolerated.
+2 • 🚫 ห้ามส่งข้อความสแปม ฟลัดแชท หรือโฆษณาโปรโมทเซิร์ฟเวอร์และสินค้าอื่นโดยไม่ได้รับอนุญาต
+No spamming, flooding the chat, or self-promoting/advertising other servers without permission.
+3 • 📌 พูดคุยและส่งเนื้อหาให้ถูกห้อง ตามหัวข้อที่กำหนดไว้เพื่อความเป็นระเบียบของเซิร์ฟเวอร์
+Keep discussions and content in the appropriate channels to keep the server organized.
+4 • 🔞 ห้ามแชร์เนื้อหาที่ผิดกฎหมาย สื่อลามกอนาจาร หรือเนื้อหาที่รุนแรง (NSFW)
+No illegal content, gore, or NSFW (Not Safe For Work) material allowed.
+5 • 🛡️ ปฏิบัติตามคำแนะนำของทีมงานแอดมิน และห้ามแจกจ่ายข้อมูลส่วนตัวของผู้อื่น
+Follow the staff's instructions and never share anyone's personal information (no doxxing).</textarea>
+                </div>
+
+                <!-- 6. ปุ่มส่งข้อความ และแสดงสถานะ -->
+                <div class="pt-2 space-y-3">
+                    <button 
+                        type="button" 
+                        id="sendBtn"
+                        class="w-full bg-discord-blurple hover:bg-discord-blurpleHover active:scale-[0.99] text-white font-semibold py-3.5 px-6 rounded-xl shadow-lg shadow-discord-blurple/20 transition flex items-center justify-center space-x-2 disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                        <i class="fa-solid fa-paper-plane" id="sendIcon"></i>
+                        <span id="sendText">ส่งข้อความเข้า Discord</span>
+                    </button>
+
+                    <!-- กล่องแสดงสถานะ -->
+                    <div id="statusBox" class="hidden rounded-xl p-3.5 text-sm flex items-center space-x-2.5 border transition-all"></div>
+                </div>
+
+            </section>
+
+            <!-- ฝั่งขวา: Live Preview สไตล์ Discord -->
+            <section class="lg:col-span-5 lg:sticky lg:top-24 bg-discord-bg rounded-2xl shadow-xl border border-white/5 overflow-hidden">
+                <div class="bg-discord-sidebar px-5 py-3 border-b border-[#1e1f22] flex items-center justify-between">
+                    <div class="flex items-center space-x-2 text-discord-header font-semibold text-sm">
+                        <i class="fa-solid fa-hashtag text-discord-muted"></i>
+                        <span>ตัวอย่างการแสดงผล (Live Preview)</span>
+                    </div>
+                    <span class="text-[11px] uppercase tracking-wider text-discord-muted bg-discord-darker px-2 py-0.5 rounded">Discord UI</span>
+                </div>
+
+                <!-- พื้นที่จำลองห้องแชท Discord -->
+                <div class="p-5 sm:p-6">
+                    <div class="flex items-start space-x-4">
+                        <!-- รูปโปรไฟล์บอท -->
+                        <div class="w-10 h-10 rounded-full bg-discord-blurple flex-shrink-0 flex items-center justify-center text-white font-bold shadow">
+                            <i class="fa-brands fa-discord text-xl"></i>
+                        </div>
+
+                        <!-- เนื้อหาข้อความ -->
+                        <div class="flex-1 min-w-0">
+                            <!-- ชื่อบอท + ป้าย APP + เวลา -->
+                            <div class="flex items-center flex-wrap gap-1.5 mb-1">
+                                <span id="previewUsername" class="font-semibold text-discord-header text-[15px] hover:underline cursor-pointer">
+                                    Server Admin
+                                </span>
+                                <span class="bg-discord-blurple text-white text-[10px] font-bold px-1.5 py-0.5 rounded-[4px] flex items-center gap-0.5">
+                                    <i class="fa-solid fa-check text-[9px]"></i> APP
+                                </span>
+                                <span id="previewTimestamp" class="text-xs text-discord-muted ml-1">วันนี้ เวลา 12:00 น.</span>
+                            </div>
+
+                            <!-- ตัวอย่างโหมด Plain Text -->
+                            <div id="previewPlain" class="hidden text-discord-text text-[14.5px] leading-relaxed whitespace-pre-wrap break-words"></div>
+
+                            <!-- ตัวอย่างโหมด Embed -->
+                            <div id="previewEmbed" class="mt-1 bg-discord-sidebar rounded-[4px] border-l-4 p-4 max-w-full shadow-sm" style="border-left-color: #5865F2;">
+                                <div id="previewEmbedTitle" class="font-bold text-white text-[15px] mb-2 break-words">
+                                    📜 กฎของเซิร์ฟเวอร์ / Server Rules
+                                </div>
+                                <div id="previewEmbedDesc" class="text-discord-text text-[13.5px] leading-relaxed whitespace-pre-wrap break-words"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- ส่วนท้าย (Footer) -->
+    <footer class="py-5 text-center text-xs text-discord-muted border-t border-white/5 mt-8">
+        ออกแบบสำหรับผู้ดูแลเซิร์ฟเวอร์ Discord เพื่อส่งประกาศและกฎระเบียบอย่างปลอดภัย
+    </footer>
+
+    <script>
+        // เก็บข้อความกฎ 5 ข้อเริ่มต้นสำหรับปุ่มรีเซ็ต
+        const DEFAULT_RULES = `1 • 🤝 ให้เกียรติและพูดคุยกันอย่างสุภาพ ไม่ดูถูก เหยียดหยาม หรือใช้คำพูดที่ไม่เหมาะสมกับสมาชิกคนอื่น
+Treat everyone with respect. Harassment, hate speech, or offensive language will not be tolerated.
+2 • 🚫 ห้ามส่งข้อความสแปม ฟลัดแชท หรือโฆษณาโปรโมทเซิร์ฟเวอร์และสินค้าอื่นโดยไม่ได้รับอนุญาต
+No spamming, flooding the chat, or self-promoting/advertising other servers without permission.
+3 • 📌 พูดคุยและส่งเนื้อหาให้ถูกห้อง ตามหัวข้อที่กำหนดไว้เพื่อความเป็นระเบียบของเซิร์ฟเวอร์
+Keep discussions and content in the appropriate channels to keep the server organized.
+4 • 🔞 ห้ามแชร์เนื้อหาที่ผิดกฎหมาย สื่อลามกอนาจาร หรือเนื้อหาที่รุนแรง (NSFW)
+No illegal content, gore, or NSFW (Not Safe For Work) material allowed.
+5 • 🛡️ ปฏิบัติตามคำแนะนำของทีมงานแอดมิน และห้ามแจกจ่ายข้อมูลส่วนตัวของผู้อื่น
+Follow the staff's instructions and never share anyone's personal information (no doxxing).`;
+
+        // สถานะปัจจุบัน (default เป็น 'embed')
+        let currentMode = 'embed';
+
+        // อ้างอิง Element ต่างๆ
+        const webhookUrlInput = document.getElementById('webhookUrl');
+        const toggleUrlVisibilityBtn = document.getElementById('toggleUrlVisibility');
+        const botUsernameInput = document.getElementById('botUsername');
+        const modePlainBtn = document.getElementById('modePlainBtn');
+        const modeEmbedBtn = document.getElementById('modeEmbedBtn');
+        const embedOptions = document.getElementById('embedOptions');
+        const embedTitleInput = document.getElementById('embedTitle');
+        const embedColorInput = document.getElementById('embedColor');
+        const colorHexText = document.getElementById('colorHexText');
+        const messageLabel = document.getElementById('messageLabel');
+        const messageContentInput = document.getElementById('messageContent');
+        const resetRulesBtn = document.getElementById('resetRulesBtn');
+        const sendBtn = document.getElementById('sendBtn');
+        const sendIcon = document.getElementById('sendIcon');
+        const sendText = document.getElementById('sendText');
+        const statusBox = document.getElementById('statusBox');
+
+        // Element ฝั่ง Live Preview
+        const previewUsername = document.getElementById('previewUsername');
+        const previewTimestamp = document.getElementById('previewTimestamp');
+        const previewPlain = document.getElementById('previewPlain');
+        const previewEmbed = document.getElementById('previewEmbed');
+        const previewEmbedTitle = document.getElementById('previewEmbedTitle');
+        const previewEmbedDesc = document.getElementById('previewEmbedDesc');
+
+        // ตั้งค่าเวลาปัจจุบันในหน้า Preview
+        function updateTimestamp() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm
