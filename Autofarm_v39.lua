@@ -5,22 +5,62 @@ do
 	local me = Players.LocalPlayer
 	local request = game:GetService("ReplicatedStorage"):WaitForChild("Remotes"):WaitForChild("Request")
 
+	-- หาปุ่ม JUGAR / PLAY ที่กำลังแสดงอยู่บนจอ
+	local WORDS = { jugar = true, play = true, ["เล่น"] = true }
+	local function norm(t) return (t:gsub("<[^>]+>", ""):gsub("%s+", ""):lower()) end
+
+	local function shown(obj)
+		local p = obj
+		while p and not p:IsA("PlayerGui") do
+			if p:IsA("GuiObject") and not p.Visible then return false end
+			if p:IsA("ScreenGui") and not p.Enabled then return false end
+			p = p.Parent
+		end
+		return true
+	end
+
+	local function menuOpen()
+		local gui = me:FindFirstChildOfClass("PlayerGui")
+		if not gui then return false end
+		for _, d in ipairs(gui:GetDescendants()) do
+			local match = false
+			if d:IsA("TextLabel") or d:IsA("TextButton") then
+				match = WORDS[norm(d.Text)] or (d:IsA("TextButton") and WORDS[norm(d.Name)])
+			elseif d:IsA("ImageButton") then
+				match = WORDS[norm(d.Name)]
+			end
+			if match and shown(d) then return true end
+		end
+		return false
+	end
+
 	local function inGame()
 		local char = me.Character
 		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		local hrp = char and char:FindFirstChild("HumanoidRootPart")
 		local cam = workspace.CurrentCamera
-		-- หน้าเมนูมักล็อกกล้องแบบ Scriptable หรือยังไม่จับที่ตัวละคร
-		return hum ~= nil and hrp ~= nil and hum.Health > 0 and not hrp.Anchored
-			and cam ~= nil and cam.CameraType ~= Enum.CameraType.Scriptable and cam.CameraSubject == hum
+		return hum ~= nil and hum.Health > 0 and cam ~= nil
+			and cam.CameraType ~= Enum.CameraType.Scriptable and cam.CameraSubject == hum
 	end
 
-	for i = 1, 30 do -- ลองสูงสุด 30 รอบ กันวนไม่จบ
-		local ok, err = pcall(function() request:InvokeServer("start.play") end)
-		if not ok then warn("[AutoStart] " .. tostring(err)) end
+	local sawMenu, gone = false, 0
+	for i = 1, 60 do
+		local open = menuOpen()
+		if open then
+			sawMenu, gone = true, 0
+		elseif sawMenu then
+			gone += 1
+			if gone >= 2 then break end -- ปุ่มหายติดกัน 2 รอบ = เข้าเกมแล้ว
+		elseif i > 10 and inGame() then
+			break -- ไม่เจอปุ่มเลย ใช้กล้องเช็กแทน
+		end
+		if open or not sawMenu then
+			task.spawn(function()
+				pcall(function() request:InvokeServer("start.play") end)
+			end)
+		end
 		task.wait(2)
-		if ok and inGame() then break end
 	end
+	print("[AutoStart] จบ, เจอเมนู =", sawMenu)
 end
 
 local function S(n) return game:GetService(n) end
